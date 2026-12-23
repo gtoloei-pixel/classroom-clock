@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Classroom Clock</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+font-family:Arial,sans-serif;background:linear-gradient(135deg,#eef6ff,#fff9ed 52%,#effcf4);color:#23415f}
+.wrap{width:min(94vw,760px);text-align:center;padding:24px}
+h1{font-size:clamp(25px,4vw,38px);margin:0 0 8px;color:#24517b}
+.sub{margin:0 0 18px;color:#54718c}
+.clock{position:relative;width:min(72vw,430px);aspect-ratio:1;margin:0 auto 18px;border:12px solid #8fc5ed;border-radius:50%;
+background:radial-gradient(circle at 35% 25%,#fff 0,#f9fcff 70%);box-shadow:0 12px 28px #6c9cbd33,inset 0 0 0 5px #e1f1ff}
+.tick{position:absolute;left:50%;top:50%;width:2px;height:10px;background:#9db5c9;transform-origin:50% calc(min(36vw,203px) - 6px)}
+.tick.major{height:17px;width:3px;background:#547b9c}
+.num{position:absolute;left:50%;top:50%;font-weight:bold;font-size:clamp(18px,3vw,25px);color:#355a78;transform:translate(-50%,-50%)}
+.hand{position:absolute;left:50%;top:50%;border-radius:99px;transform-origin:50% 100%;cursor:grab;touch-action:none;z-index:5}
+.hand:active{cursor:grabbing}
+.hour{width:10px;height:27%;background:#2776c8;margin-left:-5px;margin-top:-27%;box-shadow:0 2px 4px #0002}
+.minute{width:6px;height:37%;background:#e34f58;margin-left:-3px;margin-top:-37%;box-shadow:0 2px 4px #0002}
+.pin{position:absolute;left:50%;top:50%;width:18px;height:18px;border-radius:50%;background:#244f79;transform:translate(-50%,-50%);z-index:8;border:3px solid white}
+.digital{font-size:30px;font-weight:bold;color:#24517b;margin:8px}
+.phrase{font-size:22px;color:#456b89;min-height:30px;margin:6px 0 16px}
+button{border:0;border-radius:22px;padding:11px 19px;margin:5px;background:#347fbd;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button.secondary{background:#6a9b83}
+.hint{font-size:13px;color:#688197;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>What time is it?</h1>
+<p class="sub">Move the blue hour hand and the red minute hand.</p>
+<div class="clock" id="clock">
+<div class="hand hour" id="hour"></div>
+<div class="hand minute" id="minute"></div>
+<div class="pin"></div>
+</div>
+<div class="digital" id="digital">3:00</div>
+<div class="phrase" id="phrase">It’s three o’clock.</div>
+<button id="reset">Reset to 3:00</button>
+<button class="secondary" id="full">Full screen</button>
+<div class="hint">Drag either hand to change the time.</div>
+</div>
+<script>
+const clock=document.getElementById('clock'), hour=document.getElementById('hour'), minute=document.getElementById('minute');
+let h=3,m=0;
+function render(){
+ hour.style.transform=`rotate(${(h%12)*30 + m*.5}deg)`;
+ minute.style.transform=`rotate(${m*6}deg)`;
+ const hh=h%12||12, mm=String(m).padStart(2,'0');
+ document.getElementById('digital').textContent=`${hh}:${mm}`;
+ let words=['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
+ let minWords=['','five','ten','quarter','twenty','twenty-five','half'];
+ let phrase;
+ if(m===0) phrase=`It’s ${words[h%12]} o’clock.`;
+ else if(m===15) phrase=`It’s quarter past ${words[h%12]}.`;
+ else if(m===30) phrase=`It’s half past ${words[h%12]}.`;
+ else if(m===45) phrase=`It’s quarter to ${words[(h+1)%12]}.`;
+ else if(m<30) phrase=`It’s ${minWords[Math.floor(m/5)]||m+' minutes'} past ${words[h%12]}.`;
+ else phrase=`It’s ${minWords[Math.floor((60-m)/5)]|| (60-m)+' minutes'} to ${words[(h+1)%12]}.`;
+ document.getElementById('phrase').textContent=phrase;
+}
+function angleFromEvent(e){
+ const r=clock.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+ return (Math.atan2(e.clientX-cx, -(e.clientY-cy))*180/Math.PI+360)%360;
+}
+function drag(el,type){
+ let active=false,last=0;
+ el.addEventListener('pointerdown',e=>{active=true;el.setPointerCapture(e.pointerId);last=angleFromEvent(e);e.preventDefault()});
+ el.addEventListener('pointermove',e=>{
+  if(!active)return;
+  const a=angleFromEvent(e), delta=((a-last+540)%360)-180; last=a;
+  if(type==='minute'){m=(m+Math.round(delta/6)+60)%60;}
+  else {h=(h+Math.round(delta/30)+12)%12;}
+  render();
+ });
+ el.addEventListener('pointerup',()=>active=false);
+ el.addEventListener('pointercancel',()=>active=false);
+}
+drag(hour,'hour');drag(minute,'minute');
+document.getElementById('reset').onclick=()=>{h=3;m=0;render()};
+document.getElementById('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+render();
+</script>
+</body></html>
